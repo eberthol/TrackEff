@@ -661,7 +661,7 @@ class Trajectory(Particle):
     Vectorized Trajectory Calculation.
     Calculates all points in one go using numpy arrays instead of looping.
     """
-    def __init__(self, dictionary, instanceCDC, step_size, min_steps_in_SL0_cell=2, min_steps_in_outer_cell=8):
+    def __init__(self, dictionary, instanceCDC, step_size, min_steps_in_SL0_cell=2, min_steps_in_outer_cell=10):
         super().__init__(dictionary)
 
         self.min_steps_in_SL0_cell   = min_steps_in_SL0_cell 
@@ -772,8 +772,8 @@ class Trajectory(Particle):
         mask = (self.points.cell_id > -1)
         df_valid = self.points[mask]
         cells = df_valid.drop_duplicates(['layer_id', 'cell_id'], keep='first')
-        cells.to_csv('new_cells.txt', sep='\t')
-        self.CDChits = cells.loc[( ((cells.layer_id<7)&(cells.nStepsIncell>self.min_steps_in_SL0_cell)) | ((cells.layer_id>6)&(cells.nStepsIncell>self.min_steps_in_outer_cell)) ) ].shape[0]
+        # cells.to_csv('new_cells.txt', sep='\t')
+        self.CDChits = cells.loc[( ((cells.layer_id<8)&(cells.nStepsIncell>self.min_steps_in_SL0_cell)) | ((cells.layer_id>=7)&(cells.nStepsIncell>self.min_steps_in_outer_cell)) ) ].shape[0]
     
         self.meanStepsPerCell = df_valid['nStepsIncell'].mean()
         self.stdStepsPerCell  = df_valid['nStepsIncell'].std()
