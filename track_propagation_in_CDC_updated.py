@@ -353,27 +353,23 @@ class CDC:
         self.fast_cell_dphi[self.layers.layer_id.values.astype(int)] = self.layers.cell_delta_phi.values'''
     
     def _prepare_fast_lookups(self):
-        # 1. CORRECT: Use ONLY rho_max (56 elements) for the search edges.
-        self.fast_layer_edges = np.sort(self.layers.rho_max.values)
-        N = len(self.fast_layer_edges) # N = 56
-        
-        # 2. CORRECT: Construct the bin_to_layer_id array (N+2 = 58 elements).
-        # This array maps the searchsorted index (0 to 56) to the layer ID (-1 or 0-55).
-        
-        # Array parts:
-        # [ Index 0: Underflow (-1) ] 
-        # + [ Indices 1 to 56: Layer IDs 0 to 55 ] 
-        # + [ Index 57: Overflow (-1) ]
-        
-        expected_layer_ids = np.concatenate([
-            np.array([-1]),                                    # Underflow
-            self.layers.layer_id.values.astype(np.int32),      # The 56 Layer IDs
-            np.array([-1])                                     # Overflow
-        ])
-        
-        self.fast_bin_to_layer_id = expected_layer_ids
-        
-        # 3. Fast access to cell_delta_phi (This part was fine, but use correct variable names)
+        # Use ALL boundaries, not only rho_max (there could be gaps in between the layers, so rho_max is not enough)
+        edges = np.sort(np.unique(np.concatenate([
+            self.layers.rho_min.values,
+            self.layers.rho_max.values
+        ])))
+        self.fast_layer_edges = edges
+
+        # searchsorted gives indices 0..N for N edges, so we need N+1 bins
+        self.fast_bin_to_layer_id = np.full(len(edges) + 1, -1, dtype=np.int32)
+
+        # Fill bins corresponding to the intervals between edges using midpoints
+        mids = 0.5 * (edges[:-1] + edges[1:])
+        for _, row in self.layers.iterrows():
+            mask = (mids >= row.rho_min) & (mids < row.rho_max)
+            self.fast_bin_to_layer_id[1:-1][mask] = int(row.layer_id)
+
+        # Fast access to cell_delta_phi
         max_lid = int(self.layers.layer_id.max())
         self.fast_cell_dphi = np.zeros(max_lid + 1)
         self.fast_cell_dphi[self.layers.layer_id.values.astype(int)] = self.layers.cell_delta_phi.values
