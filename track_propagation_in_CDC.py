@@ -7,6 +7,8 @@ from matplotlib.collections import PatchCollection
 from numba import njit
 from numba import prange
 
+from geometry.belle2_cdc import BELLE2
+
 # ---------------------------------------------------------
 # 1. OPTIMIZED HELPER FUNCTIONS
 # ---------------------------------------------------------
@@ -295,33 +297,37 @@ def batch_count_hits(
 # ---------------------------------------------------------
 class CDC:
     """Simplified model of the CDC"""
-    
-    def __init__(self, dictionary):
+    def __init__(self, dictionary=None):
         self.unit = '[cm]'
-        self.A, self.B = np.array([ -83.1,  108.2+15.0  ]),  np.array([  158.6,  108.2+15.0  ])     
-        self.C, self.D = np.array([ -68.2,   37.14 ]),       np.array([  144.9,   43.80 ])      
-        self.E, self.F = np.array([ -47.4,   24.95 ]),       np.array([   87.7,   24.95 ]) 
-        self.G, self.H = np.array([ -999,    16.0  ]),       np.array([   -999,   16.0  ]) 
-        # super-layers (SL) geomertry
-        self.rho_min = np.array([16.80, 25.70, 36.52, 47.69, 58.41, 69.53, 80.25,  91.37, 102.09])
-        self.rho_max = np.array([23.80, 34.80, 45.57, 56.69, 67.41, 78.53, 89.25, 100.37, 111.14])
-        # number of layers in a given super-layer 
-        self.nLayers = np.array([   8,    6,     6,     6,     6,     6,     6,      6,      6]) 
-        # number of cells in a given layer
-        self.nCells  = np.array([ 160,  160,   192,   224,   256,   288,   320,    352,    384]) 
+        # Belle II by default; any key given in `dictionary` overrides it
+        geometry = dict(BELLE2)
+        if dictionary:
+            geometry.update(dictionary)
 
-        for attr in self.__dict__:
-            if attr in dictionary.keys():
-                self.__setattr__(attr, dictionary[attr])
-                
+        self.A, self.B = geometry['A'], geometry['B']
+        self.C, self.D = geometry['C'], geometry['D']
+        self.E, self.F = geometry['E'], geometry['F']
+        self.G, self.H = geometry['G'], geometry['H']
+        # super-layers (SL) geometry
+        self.rho_min = geometry['rho_min']
+        self.rho_max = geometry['rho_max']
+        self.nLayers = geometry['nLayers']   # number of layers in a given super-layer
+        self.nCells  = geometry['nCells']    # number of cells in a given layer
+        # new in the PR #1 port (not used yet)
+        self.rhosize_min = geometry['rhosize_min']
+        self.rhosize_max = geometry['rhosize_max']
+        self.rhosize_threshold = geometry['rhosize_threshold']
+        self.Bz = geometry['Bz']
+        
         self.G = compute_point_on_line(P1=self.C,  P2=self.E, y=self.G[1])
         self.H = compute_point_on_line(P1=self.D,  P2=self.F, y=self.H[1])
-        
-        self.SL = self._superLayers() 
-        self.layers = self._layer_organisation() 
-        
+
+        self.SL = self._superLayers()
+        self.layers = self._layer_organisation()
+
         # --- OPTIMIZATION: Prepare Fast Lookups ---
         self._prepare_fast_lookups()
+    
 
     '''def _prepare_fast_lookups(self):
         # Create sorted array of all layer boundaries for binary search
