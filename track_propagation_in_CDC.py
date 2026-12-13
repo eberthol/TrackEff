@@ -318,7 +318,7 @@ class CDC:
         self.rhosize_max = geometry['rhosize_max']
         self.rhosize_threshold = geometry['rhosize_threshold']
         self.Bz = geometry['Bz']
-        
+
         self.G = compute_point_on_line(P1=self.C,  P2=self.E, y=self.G[1])
         self.H = compute_point_on_line(P1=self.D,  P2=self.F, y=self.H[1])
 
@@ -575,7 +575,7 @@ class Particle:
     """
     Base Particle Class.
     """
-    def __init__(self, dictionary):
+    def __init__(self, dictionary,  Bz=1.5):
         self.q = None 
         self.px, self.py, self.pz = None, None, None 
         self.prodVtxX, self.prodVtxY, self.prodVtxZ =  None, None, None 
@@ -587,6 +587,8 @@ class Particle:
             if attr in dictionary.keys():
                 self.__setattr__(attr, dictionary[attr])
 
+        self.Bz = Bz    # field of the detector [T]
+
         if self.x0 is None:
             self.x0, self.y0, self.z0, self.d0, self.phi0, self.omega, self.tanLambda, self.s0 = self._get_helix_paramters_at_POCA()
                 
@@ -595,7 +597,7 @@ class Particle:
         pt = np.sqrt(self.px**2 + self.py**2)
         
         # track curvature
-        Bz = 1.5
+        Bz = self.Bz
         a = Bz/(constants.c*1e-6) # constants.c is in m.s-1
         omega     = a * self.q / pt   # [cm-1]   
         tanLambda = self.pz/pt 
@@ -623,7 +625,7 @@ class Point(Particle):
     (Not used by the vectorized Trajectory anymore, but kept for debugging/compatibility)
     """
     def __init__(self, dictionary, instanceCDC, s):
-        super().__init__(dictionary)
+        super().__init__(dictionary, Bz=instanceCDC.Bz)
         self.instanceCDC = instanceCDC 
         self.layer_id = -1 
         self.cell_id = -1 
@@ -668,7 +670,7 @@ class Trajectory(Particle):
     Calculates all points in one go using numpy arrays instead of looping.
     """
     def __init__(self, dictionary, instanceCDC, step_size, min_steps_in_SL0_cell=2, min_steps_in_outer_cell=10):
-        super().__init__(dictionary)
+        super().__init__(dictionary, Bz=instanceCDC.Bz)
 
         self.min_steps_in_SL0_cell   = min_steps_in_SL0_cell 
         self.min_steps_in_outer_cell = min_steps_in_outer_cell 
