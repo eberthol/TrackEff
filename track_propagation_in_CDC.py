@@ -225,7 +225,11 @@ def count_hits_numba(count, lid_buf, cid_buf, min_sl0, min_outer):
         c = cid_buf[i]
         
         if l == -1 or c == -1:
-            # Gap between layers, reset counter
+            # Gap between layers: judge the cell we just left, then reset
+            if current_lid != -2:
+                threshold = min_sl0 if current_lid < 8 else min_outer
+                if steps_in_cell > threshold:
+                    hits += 1
             current_lid = -2
             current_cid = -2
             steps_in_cell = 0
